@@ -1,13 +1,16 @@
 package be.deepskylog.telescope
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import androidx.core.net.toUri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.webkit.CookieManager
@@ -64,6 +67,19 @@ class MainActivity : ComponentActivity(), AppState {
     private val chooseFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
         fileCallback = null
+    }
+
+    // The mount command waiting for the local network permission
+    private var afterPermission: (() -> Unit)? = null
+
+    private val askLocalNetwork = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val command = afterPermission
+        afterPermission = null
+        if (granted) {
+            command?.invoke()
+        } else {
+            status = "The app may not reach the mount: allow Nearby devices (local network) in the app's permissions."
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -219,18 +235,35 @@ class MainActivity : ComponentActivity(), AppState {
         webView.loadUrl("$site/observing-lists/eyepiece")
     }
 
-    override fun goTo(target: GotoTarget) {
-        this.target = target
-        if (busy) return
-        busy = true
-        status = "Slewing to ${target.name}…"
-        lifecycleScope.launch {
-            status = commands.goTo(mount, target)
-            busy = false
+    /**
+     * Android 17 blocks connections to the local network (the Nexus at
+     * 10.0.0.1) without the permission: the connection just times out.
+     */
+    private fun withLocalNetwork(command: () -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN ||
+            checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
+        ) {
+            command()
+        } else {
+            afterPermission = command
+            askLocalNetwork.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
         }
     }
 
-    override fun stop() {
+    override fun goTo(target: GotoTarget) {
+        this.target = target
+        if (busy) return
+        withLocalNetwork {
+            busy = true
+            status = "Slewing to ${target.name}…"
+            lifecycleScope.launch {
+                status = commands.goTo(mount, target)
+                busy = false
+            }
+        }
+    }
+
+    override fun stop() = withLocalNetwork {
         lifecycleScope.launch { status = commands.stop(mount) }
     }
 
@@ -239,7 +272,7 @@ class MainActivity : ComponentActivity(), AppState {
         status = ""
     }
 
-    override fun test() {
+    override fun test() = withLocalNetwork {
         busy = true
         status = "Connecting…"
         lifecycleScope.launch {

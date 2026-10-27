@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android 17: the mount is on the local network (asked before the first command) -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Downloads of list exports on Android 8 and 9 -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"

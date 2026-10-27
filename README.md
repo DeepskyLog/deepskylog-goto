@@ -71,6 +71,11 @@ default network. `WifiSocketConnector` therefore opens the socket on the WiFi
 network itself: without that, the connection to 10.0.0.1 would go out over
 mobile data.
 
+Android 17 blocks connections to the local network for apps that target it,
+unless the app has the permission `ACCESS_LOCAL_NETWORK` (shown as Nearby
+devices): without it the connection just times out. The app asks for it before
+its first command to the mount.
+
 ## Build and run
 
 Requirements: Android Studio (SDK in `~/Android/Sdk`) and JDK 17 or newer.
