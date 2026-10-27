@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The debug build opens DeepskyLog on the computer: adb reverse tcp:8000 tcp:80 -->
+    <string name="default_site" translatable="false">http://localhost:8000</string>
+</resources>

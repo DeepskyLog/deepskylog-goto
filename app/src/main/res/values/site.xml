@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The DeepskyLog the app opens until another address is set under Mount -->
+    <string name="default_site" translatable="false">https://www.deepskylog.org</string>
+</resources>
