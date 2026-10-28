@@ -31,4 +31,10 @@ class PrecessionTest {
     fun givesTheJulianDayOfAMoment() {
         assertEquals(2451545.0, Precession.julianDay(946_728_000_000L), 1e-9)
     }
+
+    @Test
+    fun writesPositionsForPeople() {
+        assertEquals("RA 18h53m35s, Dec +33°01′45″", Equatorial(283.395833, 33.029167).text())
+        assertEquals("RA 00h00m00s, Dec -00°30′00″", Equatorial(359.99999, -0.5).text())
+    }
 }

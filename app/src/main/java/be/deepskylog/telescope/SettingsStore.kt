@@ -21,7 +21,8 @@ class SettingsStore(context: Context) {
             protocol = protocol,
             host = preferences.getString("host", null) ?: protocol.defaultHost,
             port = preferences.getInt("port", protocol.defaultPort),
-            epoch = runCatching { Epoch.valueOf(preferences.getString("epoch", null)!!) }.getOrDefault(Epoch.DATE),
+            epoch = runCatching { Epoch.valueOf(preferences.getString("epoch", null)!!) }.getOrDefault(protocol.defaultEpoch),
+            device = preferences.getInt("device", 0),
         )
     }
 
@@ -31,6 +32,7 @@ class SettingsStore(context: Context) {
             putString("host", settings.host)
             putInt("port", settings.port)
             putString("epoch", settings.epoch.name)
+            putInt("device", settings.device)
         }
     }
 

@@ -1,15 +1,28 @@
 package be.deepskylog.telescope.astro
 
+import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.roundToLong
 import kotlin.math.sin
 
 /** A position on the sky: right ascension in degrees (0–360), declination in degrees. */
-data class Equatorial(val ra: Double, val dec: Double)
+data class Equatorial(val ra: Double, val dec: Double) {
+    /** For people: `RA 18h53m35s, Dec +33°01′45″`. */
+    fun text(): String {
+        val s = (((ra % 360.0 + 360.0) % 360.0) / 15.0 * 3600).roundToLong() % 86_400
+        val d = (abs(dec) * 3600).roundToLong()
+
+        return "RA %02dh%02dm%02ds, Dec %c%02d°%02d′%02d″".format(
+            Locale.ROOT, s / 3600, s / 60 % 60, s % 60, if (dec < 0) '-' else '+', d / 3600, d / 60 % 60, d % 60,
+        )
+    }
+}
 
 /** The equinox a position is given in. */
-enum class Epoch { J2000, DATE }
+enum class Epoch(val label: String) { J2000("J2000"), DATE("of the date") }
 
 /**
  * Precession between J2000 and the equinox of a date, with the IAU 1976

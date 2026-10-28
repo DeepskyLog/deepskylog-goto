@@ -7,9 +7,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.SocketTimeoutException
 
-/** A mount that answers each command with the next canned answer. */
-private class FakeTransport(vararg answers: String) : Lx200Transport {
+/**
+ * A mount that answers each command with the next canned answer; when they
+ * run out it stays silent, and reading times out.
+ */
+internal class FakeTransport(vararg answers: String) : MountTransport {
     val sent = mutableListOf<String>()
     private val answers = ArrayDeque(answers.toList())
     private var pending = ""
@@ -19,10 +23,11 @@ private class FakeTransport(vararg answers: String) : Lx200Transport {
     override fun send(command: String) {
         sent += command
         // :U# and :Q# have no answer
-        if (command != ":U#" && command != ":Q#") pending += answers.removeFirst()
+        if (command != ":U#" && command != ":Q#") pending += answers.removeFirstOrNull() ?: ""
     }
 
     override fun read(): Char {
+        if (pending.isEmpty()) throw SocketTimeoutException("Read timed out")
         val c = pending.first()
         pending = pending.drop(1)
         return c
@@ -110,6 +115,26 @@ class Lx200DriverTest {
         val position = driver.position()!!
         assertEquals(83.820833, position.ra, 1e-5)
         assertEquals(-5.391111, position.dec, 1e-5)
+    }
+}
+
+class Lx200TargetTest {
+    @Test
+    fun readsTheTargetBack() {
+        val transport = FakeTransport("12:00:00#", "18:53:35#", "+33*01:45#")
+        val driver = Lx200Driver(transport)
+        driver.connect()
+        val target = driver.target()!!
+        assertEquals(listOf(":Gr#", ":Gd#"), transport.sent.drop(1))
+        assertEquals(283.395833, target.ra, 1e-5)
+        assertEquals(33.029167, target.dec, 1e-5)
+    }
+
+    @Test
+    fun timesOutWhenTheMountDoesNotTellItsTarget() {
+        val driver = Lx200Driver(FakeTransport("12:00:00#"))
+        driver.connect()
+        assertThrows(SocketTimeoutException::class.java) { driver.target() }
     }
 }
 

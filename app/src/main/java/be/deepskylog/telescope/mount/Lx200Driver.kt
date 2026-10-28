@@ -1,40 +1,21 @@
 package be.deepskylog.telescope.mount
 
 import be.deepskylog.telescope.astro.Equatorial
-import java.io.Closeable
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
-
-/** The byte stream to an LX200 mount: TCP now, a serial line or Bluetooth later. */
-interface Lx200Transport : Closeable {
-    fun open()
-
-    fun send(command: String)
-
-    /** One character of the answer. */
-    fun read(): Char
-
-    /** The answer up to (without) the closing '#'. */
-    fun readUntilHash(): String {
-        val answer = StringBuilder()
-        while (true) {
-            val c = read()
-            if (c == '#') return answer.toString()
-            answer.append(c)
-        }
-    }
-}
 
 /**
  * The Meade LX200 command set, as SkySafari's "Meade LX200 Classic" speaks it
  * to the Nexus DSC: `:Sr` and `:Sd` set the target (answer `1`, or `0` when
  * refused), `:MS#` slews (answer `0`, or `1`/`2` followed by a message and
  * `#` when the target is below the horizon or a limit), `:GR#` and `:GD#`
- * read the position, `:Q#` stops a slew. Mounts answer in low (`HH:MM.T`, `sDD*MM`) or high
- * precision (`HH:MM:SS`, `sDD*MM:SS`); `:U#` toggles it, and the driver asks
- * for high precision and writes the target in the precision the mount uses.
+ * read the position, `:Gr#` and `:Gd#` the target, `:Q#` stops a slew.
+ * Mounts answer in low (`HH:MM.T`, `sDD*MM`) or high precision (`HH:MM:SS`,
+ * `sDD*MM:SS`); `:U#` toggles it, and the driver asks for high precision and
+ * writes the target in the precision the mount uses.
  */
-class Lx200Driver(private val transport: Lx200Transport) : MountDriver {
+class Lx200Driver(private val transport: MountTransport) : MountDriver {
     var highPrecision = true
         private set
 
@@ -76,6 +57,14 @@ class Lx200Driver(private val transport: Lx200Transport) : MountDriver {
         }
     }
 
+    /** Mounts that do not know `:Gr#` may not answer at all: the caller waits for the time-out. */
+    override fun target(): Equatorial? {
+        val ra = parseRa(command(":Gr#")) ?: return null
+        val dec = parseDec(command(":Gd#")) ?: return null
+
+        return Equatorial(ra, dec)
+    }
+
     // :Q# has no answer
     override fun stop() = transport.send(":Q#")
 
@@ -97,10 +86,10 @@ class Lx200Driver(private val transport: Lx200Transport) : MountDriver {
             val hours = ((ra % 360.0 + 360.0) % 360.0) / 15.0
             return if (high) {
                 val s = (hours * 3600).roundToLong() % 86_400
-                "%02d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)
+                "%02d:%02d:%02d".format(Locale.ROOT, s / 3600, s / 60 % 60, s % 60)
             } else {
                 val tenths = (hours * 600).roundToLong() % 14_400
-                "%02d:%02d.%d".format(tenths / 600, tenths / 10 % 60, tenths % 10)
+                "%02d:%02d.%d".format(Locale.ROOT, tenths / 600, tenths / 10 % 60, tenths % 10)
             }
         }
 
@@ -109,10 +98,10 @@ class Lx200Driver(private val transport: Lx200Transport) : MountDriver {
             val sign = if (dec < 0) '-' else '+'
             return if (high) {
                 val s = (abs(dec) * 3600).roundToLong()
-                "%c%02d*%02d:%02d".format(sign, s / 3600, s / 60 % 60, s % 60)
+                "%c%02d*%02d:%02d".format(Locale.ROOT, sign, s / 3600, s / 60 % 60, s % 60)
             } else {
                 val m = (abs(dec) * 60).roundToLong()
-                "%c%02d*%02d".format(sign, m / 60, m % 60)
+                "%c%02d*%02d".format(Locale.ROOT, sign, m / 60, m % 60)
             }
         }
 

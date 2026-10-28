@@ -4,6 +4,8 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -32,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
+import be.deepskylog.telescope.mount.MountLog
 import be.deepskylog.telescope.mount.MountSettings
 import be.deepskylog.telescope.ui.AppScreen
 import be.deepskylog.telescope.ui.AppState
@@ -62,6 +65,8 @@ class MainActivity : ComponentActivity(), AppState {
     override var site by mutableStateOf("")
         private set
     override var pageError by mutableStateOf("")
+        private set
+    override var log by mutableStateOf(emptyList<MountLog.Entry>())
         private set
 
     private val chooseFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -258,13 +263,17 @@ class MainActivity : ComponentActivity(), AppState {
             status = "Slewing to ${target.name}…"
             lifecycleScope.launch {
                 status = commands.goTo(mount, target)
+                log = commands.log.entries()
                 busy = false
             }
         }
     }
 
     override fun stop() = withLocalNetwork {
-        lifecycleScope.launch { status = commands.stop(mount) }
+        lifecycleScope.launch {
+            status = commands.stop(mount)
+            log = commands.log.entries()
+        }
     }
 
     override fun dismiss() {
@@ -277,8 +286,19 @@ class MainActivity : ComponentActivity(), AppState {
         status = "Connecting…"
         lifecycleScope.launch {
             status = commands.test(mount)
+            log = commands.log.entries()
             busy = false
         }
+    }
+
+    override fun copyLog() {
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("DeepskyLog GoTo log", commands.log.text()))
+        Toast.makeText(this, "Log copied", Toast.LENGTH_SHORT).show()
+    }
+
+    override fun clearLog() {
+        commands.log.clear()
+        log = emptyList()
     }
 
     override fun saveMount(settings: MountSettings) {

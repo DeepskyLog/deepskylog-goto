@@ -37,12 +37,13 @@ class WifiSocketConnector(context: Context) : SocketConnector {
     }
 }
 
-class Lx200TcpTransport(
+/** A serial protocol over TCP: the Nexus DSC, Celestron's SkyPortal WiFi module, … */
+class TcpTransport(
     private val host: String,
     private val port: Int,
     private val connector: SocketConnector,
     private val timeoutMs: Int = 3000,
-) : Lx200Transport {
+) : MountTransport {
     private var socket: Socket? = null
     private lateinit var input: InputStream
     private lateinit var output: OutputStream
@@ -55,7 +56,7 @@ class Lx200TcpTransport(
     }
 
     override fun send(command: String) {
-        output.write(command.toByteArray(Charsets.US_ASCII))
+        output.write(command.toByteArray(Charsets.ISO_8859_1))
         output.flush()
     }
 

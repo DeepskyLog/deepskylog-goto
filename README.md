@@ -49,22 +49,50 @@ and only once.
 ## Mount drivers
 
 `mount/MountDriver.kt` is the interface the app uses (`connect`, `position`,
-`goTo`). Each protocol is a driver of its own, chosen with `MountProtocol`:
+`goTo`, `stop`, and optionally `target` and `epoch`). Each protocol is a driver
+of its own, chosen under **Mount** (`MountProtocol`):
 
-| Protocol | Driver | Mounts |
-|---|---|---|
-| `LX200_TCP` | `Lx200Driver` + `Lx200TcpTransport` | Nexus DSC / DSC Pro (10.0.0.1:4060), OnStep, SkyFi and other LX200-over-WiFi adapters |
+| Protocol | Driver | Mounts | Default address |
+|---|---|---|---|
+| LX200 over WiFi (`LX200_TCP`) | `Lx200Driver` | Nexus DSC / DSC Pro, OnStep, SkyFi and other LX200 adapters | 10.0.0.1:4060 |
+| Celestron over WiFi (`NEXSTAR_TCP`) | `NexStarDriver` | Celestron mounts with the SkyPortal WiFi module (NexStar hand control protocol) | 1.2.3.4:2000 |
+| ASCOM Alpaca (`ALPACA`) | `AlpacaDriver` | A mount behind ASCOM Remote, or one that speaks Alpaca itself | (yours):11111, device 0 |
 
-To add a mount, add a `MountProtocol` entry and a driver class. Possible next
-ones are Celestron NexStar/SkyPortal WiFi, Sky-Watcher SynScan WiFi (UDP
-11880), iOptron and ASCOM Alpaca (HTTP). `Lx200Driver` reads from an
-`Lx200Transport`, so LX200 over Bluetooth or a USB serial line only needs
-another transport.
+- **LX200**: `:Sr`, `:Sd` and `:MS#` slew, `:GR#`/`:GD#` read the position,
+  `:Gr#`/`:Gd#` the target, `:Q#` stops. Only this one has been tried on a
+  real mount (the Nexus DSC Pro).
+- **NexStar**: `Kx` checks the protocol, `J` the alignment, `e` reads and
+  `r` slews (precise positions as fractions of a turn in hexadecimal), `M`
+  cancels the GoTo. Sky-Watcher's SynScan hand controls speak the same
+  commands, but there is no driver yet for the SynScan WiFi adapter itself,
+  which speaks the motor protocol.
+- **Alpaca**: HTTP on the device's `/api/v1/telescope/{device}/…`. The mount
+  says which equinox it works in (`equatorialsystem`), which then overrides
+  the setting. The app turns tracking on before a slew, refuses a parked
+  mount, and never disconnects the device, which other programs may share.
+  It talks HTTP over its own socket (`AlpacaHttpClient`): the release build
+  allows no plain HTTP for the web view.
 
-A driver also has `stop()` (LX200 `:Q#`). The app opens a new connection for
-every command and closes it afterwards, so SkySafari can still connect to the
-mount in between. Whether the Nexus DSC
-accepts this app while SkySafari is connected has not been tested yet.
+LX200 and NexStar mounts don't say whether they expect J2000 or the equinox of
+the date; the setting chooses (default of the date).
+
+To add a mount, add a `MountProtocol` entry and a driver class, and a case in
+`MountDrivers.create()`. The serial protocols read from a `MountTransport`
+(`TcpTransport` now), so one of them over Bluetooth or a USB serial line only
+needs another transport.
+
+The app opens a new connection for every command and closes it afterwards,
+so SkySafari can stay connected to the mount: with the Nexus DSC Pro, both
+work side by side.
+
+### Command log
+
+Under **Mount**, the command log shows the last commands the app sent (→),
+the mount's answers (←) and the app's notes (·): the target before and after
+the conversion to the mount's equinox, the target the mount holds after a
+GoTo (when it tells: a mount that does not answer that question is not asked
+again until the app restarts), and the outcome. Control characters show as
+`\xNN`. **Copy** puts the log on the clipboard, for a mail or an issue.
 
 The WiFi of the Nexus has no internet, so Android keeps mobile data as the
 default network. `WifiSocketConnector` therefore opens the socket on the WiFi
@@ -81,7 +109,7 @@ its first command to the mount.
 Requirements: Android Studio (SDK in `~/Android/Sdk`) and JDK 17 or newer.
 
     cd deepskylog-goto
-    ./gradlew testDebugUnitTest     # unit tests: LX200 commands, precession, link
+    ./gradlew testDebugUnitTest     # unit tests: the drivers, the log, precession, link
     ./gradlew installDebug          # install on the connected phone/tablet (adb)
 
 Or open this folder in Android Studio and press Run.
@@ -92,7 +120,12 @@ On the computer, run a fake mount with `nc -lk 4060`. In the app, under
 **Mount**, enter the computer's IP address and tap **Test the connection**, or
 GoTo on a page: the LX200 commands (`:GR#`, `:Sr…#`, `:Sd…#`, `:MS#`, `:Q#`)
 show up in the terminal. Netcat doesn't answer, so the app reports a time-out
-after 3 s.
+after 3 s. Type an answer in the terminal (`12:00:00#`) to see it arrive in
+the command log.
+
+For Alpaca, the ASCOM Alpaca simulators (ASCOM's OmniSim, from
+https://github.com/ASCOMInitiative/ASCOM.Alpaca.Simulators) include a
+telescope on port 32323, device 0.
 
 From the computer, a link can be sent to the phone directly:
 
