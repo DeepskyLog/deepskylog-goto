@@ -53,6 +53,11 @@ enum class MountProtocol(
         "Celestron mounts with the SkyPortal WiFi module (1.2.3.4:2000 in its own network; in your home network, the address your router gave it).",
         "1.2.3.4", 2000, Epoch.DATE,
     ),
+    IOPTRON_TCP(
+        "iOptron over WiFi",
+        "iOptron mounts with the command language of 2017 and later (HAZ, HAE, CEM, GEM): the WiFi of the hand control or StarFi, 10.10.100.254:8899.",
+        "10.10.100.254", 8899, Epoch.DATE,
+    ),
     ALPACA(
         "ASCOM Alpaca",
         "A mount behind ASCOM Remote, or one that speaks Alpaca itself. It says which coordinates it expects.",
@@ -74,6 +79,7 @@ object MountDrivers {
     fun create(settings: MountSettings, connector: SocketConnector, log: MountLog): MountDriver = when (settings.protocol) {
         MountProtocol.LX200_TCP -> Lx200Driver(LoggingTransport(TcpTransport(settings.host, settings.port, connector), log))
         MountProtocol.NEXSTAR_TCP -> NexStarDriver(LoggingTransport(TcpTransport(settings.host, settings.port, connector), log))
+        MountProtocol.IOPTRON_TCP -> IoptronDriver(LoggingTransport(TcpTransport(settings.host, settings.port, connector), log))
         MountProtocol.ALPACA -> AlpacaDriver(AlpacaHttpClient(settings.host, settings.port, settings.device, connector, log))
     }
 }

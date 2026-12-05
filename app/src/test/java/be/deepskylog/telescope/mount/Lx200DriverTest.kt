@@ -13,7 +13,11 @@ import java.net.SocketTimeoutException
  * A mount that answers each command with the next canned answer; when they
  * run out it stays silent, and reading times out.
  */
-internal class FakeTransport(vararg answers: String) : MountTransport {
+internal class FakeTransport(
+    vararg answers: String,
+    // LX200's :U# and :Q# have no answer
+    private val silent: Set<String> = setOf(":U#", ":Q#"),
+) : MountTransport {
     val sent = mutableListOf<String>()
     private val answers = ArrayDeque(answers.toList())
     private var pending = ""
@@ -22,8 +26,7 @@ internal class FakeTransport(vararg answers: String) : MountTransport {
 
     override fun send(command: String) {
         sent += command
-        // :U# and :Q# have no answer
-        if (command != ":U#" && command != ":Q#") pending += answers.removeFirstOrNull() ?: ""
+        if (command !in silent) pending += answers.removeFirstOrNull() ?: ""
     }
 
     override fun read(): Char {

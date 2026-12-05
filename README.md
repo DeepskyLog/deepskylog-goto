@@ -56,6 +56,7 @@ of its own, chosen under **Mount** (`MountProtocol`):
 |---|---|---|---|
 | LX200 over WiFi (`LX200_TCP`) | `Lx200Driver` | Nexus DSC / DSC Pro, OnStep, SkyFi and other LX200 adapters | 10.0.0.1:4060 |
 | Celestron over WiFi (`NEXSTAR_TCP`) | `NexStarDriver` | Celestron mounts with the SkyPortal WiFi module (NexStar hand control protocol) | 1.2.3.4:2000 |
+| iOptron over WiFi (`IOPTRON_TCP`) | `IoptronDriver` | iOptron mounts with the command language of 2017 and later: HAZ, HAE, CEM, GEM (built-in WiFi of the Go2Nova 8409 hand control, or StarFi) | 10.10.100.254:8899 |
 | ASCOM Alpaca (`ALPACA`) | `AlpacaDriver` | A mount behind ASCOM Remote, or one that speaks Alpaca itself | (yours):11111, device 0 |
 
 - **LX200**: `:Sr`, `:Sd` and `:MS#` slew, `:GR#`/`:GD#` read the position,
@@ -66,6 +67,12 @@ of its own, chosen under **Mount** (`MountProtocol`):
   cancels the GoTo. Sky-Watcher's SynScan hand controls speak the same
   commands, but there is no driver yet for the SynScan WiFi adapter itself,
   which speaks the motor protocol.
+- **iOptron**: iOptron's RS-232 Command Language (version 3.10), as INDI's
+  iOptron v3 driver speaks it. `:MountInfo#` gives the model (4 digits without
+  `#`; 0035 is the HAZ31), `:GLS#` the status (a parked mount is refused),
+  `:GEP#` the position, `:SRA` and `:Sd` set the target in 0.01″, `:MS1#`
+  slews, `:Q#` stops. A mount in iOptron's "special mode" (model 8xxx or
+  9xxx, which only knows axis commands) is refused with a message.
 - **Alpaca**: HTTP on the device's `/api/v1/telescope/{device}/…`. The mount
   says which equinox it works in (`equatorialsystem`), which then overrides
   the setting. The app turns tracking on before a slew, refuses a parked
@@ -73,7 +80,7 @@ of its own, chosen under **Mount** (`MountProtocol`):
   It talks HTTP over its own socket (`AlpacaHttpClient`): the release build
   allows no plain HTTP for the web view.
 
-LX200 and NexStar mounts don't say whether they expect J2000 or the equinox of
+LX200, NexStar and iOptron mounts don't say whether they expect J2000 or the equinox of
 the date; the setting chooses (default of the date).
 
 To add a mount, add a `MountProtocol` entry and a driver class, and a case in
