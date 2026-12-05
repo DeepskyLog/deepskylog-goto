@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The DeepskyLog the app opens until another address is set under Mount -->
-    <string name="default_site" translatable="false">https://www.deepskylog.org</string>
+    <!-- test.deepskylog.org until the new DeepskyLog replaces the old site on www.deepskylog.org,
+         which has no /observing-lists/eyepiece -->
+    <string name="default_site" translatable="false">https://test.deepskylog.org</string>
 </resources>

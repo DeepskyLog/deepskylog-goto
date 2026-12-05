@@ -10,7 +10,7 @@ import be.deepskylog.telescope.mount.MountSettings
 class SettingsStore(context: Context) {
     private val preferences = context.getSharedPreferences("mount", Context.MODE_PRIVATE)
 
-    /** https://www.deepskylog.org; the debug build the computer (res/values/site.xml of src/debug) */
+    /** https://test.deepskylog.org; the debug build the computer (res/values/site.xml of src/debug) */
     private val defaultSite = context.getString(R.string.default_site)
 
     fun load(): MountSettings {

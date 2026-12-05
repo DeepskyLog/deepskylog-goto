@@ -12,7 +12,8 @@ a web view, starting on the lists to take to the telescope
 at once. A slew shows the object, the mount's answer and **Stop** at the
 bottom of the screen. **Lists** in the top bar goes back to the lists, and
 **Mount** opens the mount settings and the address of DeepskyLog (default
-`https://www.deepskylog.org`).
+`https://test.deepskylog.org`, where the new DeepskyLog runs until it replaces
+the old site on www.deepskylog.org).
 
 A web page can't open the raw network connection a mount expects, so the
 page's GoTo button is a link the app takes:
